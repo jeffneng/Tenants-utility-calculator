@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utility Bill Apportionment Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --ink-2: #4a4a46;
+    --ink-3: #8a8a84;
+    --paper: #f5f3ee;
+    --paper-2: #eceae3;
+    --paper-3: #e2dfd6;
+    --blue: #1a5fa8;
+    --blue-light: #ddeaf7;
+    --coral: #b84020;
+    --coral-light: #fae8e2;
+    --amber: #9a6200;
+    --amber-light: #fef3d8;
+    --green: #2a7a3a;
+    --green-light: #e2f5e6;
+    --border: #d4d0c8;
+    --shadow: 0 2px 12px rgba(26,26,24,0.08);
+    --shadow-lg: 0 8px 32px rgba(26,26,24,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  .site-header {
+    background: var(--ink);
+    color: #fff;
+    padding: 48px 40px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 30%;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.03);
+  }
+  .header-inner { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
+  .header-tag {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 14px;
+  }
+  .header-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 400; line-height: 1.15;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .header-title em { font-style: italic; color: rgba(255,255,255,0.6); }
+  .header-sub {
+    font-size: 14px; color: rgba(255,255,255,0.55);
+    font-weight: 300; line-height: 1.6;
+    max-width: 480px;
+  }
+  .header-pills {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 24px;
+  }
+  .pill {
+    font-size: 11px; font-weight: 500;
+    padding: 5px 12px; border-radius: 20px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  /* ── Layout ── */
+  .main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  /* ── Section labels ── */
+  .section-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px; font-weight: 400;
+    margin-bottom: 18px; color: var(--ink);
+  }
+
+  /* ── GST banner ── */
+  .gst-banner {
+    background: var(--amber-light);
+    border: 1px solid #e8c870;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 24px;
+  }
+  .gst-banner-icon {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--amber); color: #fff;
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .gst-banner p { font-size: 13px; color: var(--amber); line-height: 1.5; }
+  .gst-banner strong { font-weight: 600; }
+
+  /* ── Form elements ── */
+  .form-grid { display: grid; gap: 14px; }
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+  .form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .field input {
+    height: 42px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink);
+    background: var(--paper);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  .field input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(26,95,168,0.1);
+    background: #fff;
+  }
+  .field input::placeholder { color: var(--ink-3); }
+  .field-note { font-size: 11px; color: var(--ink-3); }
+
+  /* GST rate field */
+  .gst-field input {
+    border-color: #e8c870;
+    background: var(--amber-light);
+    font-weight: 600; color: var(--amber);
+  }
+  .gst-field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(154,98,0,0.1); }
+
+  /* Tenant color bands */
+  .tenant-a-band { border-left: 3px solid var(--blue); padding-left: 14px; }
+  .tenant-b-band { border-left: 3px solid var(--coral); padding-left: 14px; }
+
+  /* Month rows */
+  .month-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 36px;
+    gap: 10px; align-items: end;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--paper-2);
+  }
+  .month-row:last-child { border-bottom: none; }
+  .month-row-header {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 36px;
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+  .month-row-header span {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .btn-remove {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: #fff; color: var(--ink-3);
+    font-size: 18px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    align-self: center;
+  }
+  .btn-remove:hover { border-color: var(--coral); color: var(--coral); background: var(--coral-light); }
+
+  .btn-add-month {
+    margin-top: 12px;
+    background: none; border: 1.5px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px; width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--ink-3); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-add-month:hover {
+    border-color: var(--blue); color: var(--blue);
+    background: var(--blue-light);
+  }
+
+  /* ── Calculate button ── */
+  .btn-calc {
+    width: 100%; height: 52px;
+    background: var(--ink); color: #fff;
+    border: none; border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    cursor: pointer; margin-top: 8px;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .btn-calc:hover { background: #2e2e2c; transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .btn-calc:active { transform: translateY(0); }
+
+  /* ── Error ── */
+  .error-box {
+    background: #fef2f2; border: 1px solid #fca5a5;
+    border-radius: var(--radius-sm); padding: 12px 16px;
+    font-size: 13px; color: #b91c1c;
+    margin-top: 8px; display: none;
+  }
+
+  /* ── Results ── */
+  .results { display: none; margin-top: 40px; }
+
+  /* Ratio bar */
+  .ratio-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .ratio-labels {
+    display: flex; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .ratio-label-a { font-size: 13px; font-weight: 600; color: var(--blue); }
+  .ratio-label-b { font-size: 13px; font-weight: 600; color: var(--coral); }
+  .ratio-bar {
+    height: 28px; border-radius: 6px; overflow: hidden;
+    display: flex; background: var(--paper-2);
+  }
+  .bar-a {
+    background: var(--blue); height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #fff;
+    transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    min-width: 40px;
+  }
+  .bar-b {
+    background: var(--coral); height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #fff;
+    transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    min-width: 40px;
+  }
+  .ratio-detail {
+    margin-top: 10px; font-size: 12px; color: var(--ink-3);
+    display: flex; gap: 20px;
+  }
+  .ratio-detail span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-a { background: var(--blue); }
+  .dot-b { background: var(--coral); }
+
+  /* Monthly table */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  thead tr { background: var(--ink); }
+  thead th {
+    padding: 13px 14px; text-align: right;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: rgba(255,255,255,0.6);
+    white-space: nowrap;
+  }
+  thead th:first-child { text-align: left; }
+  thead th.col-gst { color: #f5c842; }
+  thead th.col-a { color: #7ab8f5; }
+  thead th.col-b { color: #f5a07a; }
+
+  tbody tr { border-bottom: 1px solid var(--paper-2); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:nth-child(even) { background: var(--paper); }
+  tbody tr.total-row {
+    background: var(--paper-2) !important;
+    border-top: 2px solid var(--border);
+  }
+  tbody tr.total-row td { font-weight: 600; }
+
+  td { padding: 12px 14px; text-align: right; white-space: nowrap; }
+  td:first-child { text-align: left; font-weight: 500; }
+  .td-gst { color: var(--amber); background: var(--amber-light) !important; }
+  tbody tr:nth-child(even) .td-gst { background: #fceec4 !important; }
+  .total-row .td-gst { background: #f5e4a0 !important; }
+  .td-a { color: var(--blue); }
+  .td-a-total { color: var(--blue); font-weight: 600 !important; }
+  .td-b { color: var(--coral); }
+  .td-b-total { color: var(--coral); font-weight: 600 !important; }
+
+  /* Summary cards */
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-bottom: 16px;
+  }
+  .summary-tenant {
+    border-radius: var(--radius); padding: 22px;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .summary-tenant-a { background: var(--blue-light); border-color: #b8d4f0; }
+  .summary-tenant-b { background: var(--coral-light); border-color: #f0c0b0; }
+  .summary-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px; margin-bottom: 14px;
+  }
+  .summary-name-a { color: var(--blue); }
+  .summary-name-b { color: var(--coral); }
+  .summary-line {
+    display: flex; justify-content: space-between;
+    font-size: 13px; padding: 5px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .summary-line:last-child { border-bottom: none; }
+  .summary-line .label { color: var(--ink-2); }
+  .summary-line .val { font-weight: 600; }
+  .summary-total {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 2px solid rgba(0,0,0,0.1);
+    display: flex; justify-content: space-between;
+    font-size: 15px; font-weight: 700;
+  }
+  .summary-total-a { color: var(--blue); }
+  .summary-total-b { color: var(--coral); }
+
+  .grand-total-card {
+    background: var(--ink); color: #fff;
+    border-radius: var(--radius); padding: 22px 24px;
+    display: flex; justify-content: space-between;
+    align-items: center; box-shadow: var(--shadow-lg);
+  }
+  .grand-label {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px; color: rgba(255,255,255,0.7);
+  }
+  .grand-amount {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px; color: #fff;
+  }
+
+  /* Footer note */
+  .calc-note {
+    margin-top: 24px; padding: 16px;
+    background: var(--paper-2); border-radius: var(--radius-sm);
+    font-size: 12px; color: var(--ink-3); line-height: 1.7;
+  }
+  .calc-note strong { color: var(--ink-2); }
+
+  /* ── Footer ── */
+  .site-footer {
+    text-align: center; padding: 32px 20px;
+    font-size: 12px; color: var(--ink-3);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .site-header { padding: 32px 20px 28px; }
+    .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+    .month-row, .month-row-header { grid-template-columns: 1fr 1fr 1fr 32px; }
+    .summary-grid { grid-template-columns: 1fr; }
+    thead th, td { padding: 10px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-tag">Property Management Tool</div>
+    <h1 class="header-title">Utility Bill<br><em>Apportionment</em> Calculator</h1>
+    <p class="header-sub">Split electricity by sub-meter usage. Split water 50/50. GST applied automatically before apportionment.</p>
+    <div class="header-pills">
+      <span class="pill">Electricity by usage ratio</span>
+      <span class="pill">Water 50 / 50</span>
+      <span class="pill">GST inclusive</span>
+      <span class="pill">Up to 5 months</span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- GST banner -->
+  <div class="gst-banner">
+    <div class="gst-banner-icon">i</div>
+    <p><strong>Bills entered are exclusive of GST.</strong> The GST rate below is applied to each bill before apportionment is calculated. All results shown are inclusive of GST.</p>
+  </div>
+
+  <!-- GST Rate -->
+  <div class="section-label">GST Assumption</div>
+  <div class="card">
+    <div class="form-grid form-grid-2">
+      <div class="field gst-field">
+        <label>GST Rate (%)</label>
+        <input type="number" id="gst-rate" value="9" min="0" max="100" step="0.1" placeholder="9">
+        <span class="field-note">Default 9% — update if rate changes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Bills -->
+  <div class="section-label">Monthly Utility Bills <span style="font-size:10px;margin-left:4px">(exclusive of GST)</span></div>
+  <div class="card">
+    <div class="month-row-header">
+      <span>Month / Label</span>
+      <span>Electricity ($)</span>
+      <span>Water ($)</span>
+      <span></span>
+    </div>
+    <div id="months-container"></div>
+    <button class="btn-add-month" onclick="addMonth()">+ Add month</button>
+  </div>
+
+  <!-- Sub-meter Readings -->
+  <div class="section-label">Sub-Meter Readings</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="tenant-a-band">
+        <div class="card-title" style="color:var(--blue);font-size:15px;margin-bottom:14px">Tenant A</div>
+        <div class="form-grid" style="gap:12px">
+          <div class="field">
+            <label>Start Reading (kWh)</label>
+            <input type="number" id="a-start" placeholder="e.g. 779" min="0">
+          </div>
+          <div class="field">
+            <label>End Reading (kWh)</label>
+            <input type="number" id="a-end" placeholder="e.g. 1142" min="0">
+          </div>
+        </div>
+      </div>
+      <div class="tenant-b-band">
+        <div class="card-title" style="color:var(--coral);font-size:15px;margin-bottom:14px">Tenant B</div>
+        <div class="form-grid" style="gap:12px">
+          <div class="field">
+            <label>Start Reading (kWh)</label>
+            <input type="number" id="b-start" placeholder="e.g. 1283" min="0">
+          </div>
+          <div class="field">
+            <label>End Reading (kWh)</label>
+            <input type="number" id="b-end" placeholder="e.g. 2302" min="0">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-box" id="err"></div>
+  <button class="btn-calc" onclick="calculate()">Calculate Apportionment</button>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <div class="section-label" style="margin-top:40px">Consumption Ratio</div>
+    <div class="ratio-card">
+      <div class="ratio-labels">
+        <span class="ratio-label-a" id="ratio-a-lbl">Tenant A</span>
+        <span class="ratio-label-b" id="ratio-b-lbl">Tenant B</span>
+      </div>
+      <div class="ratio-bar">
+        <div class="bar-a" id="bar-a">—</div>
+        <div class="bar-b" id="bar-b">—</div>
+      </div>
+      <div class="ratio-detail">
+        <span><span class="dot dot-a"></span><span id="kwh-a">—</span></span>
+        <span><span class="dot dot-b"></span><span id="kwh-b">—</span></span>
+        <span id="kwh-total" style="margin-left:auto"></span>
+      </div>
+    </div>
+
+    <div class="section-label">Monthly Breakdown</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Excl. GST</th>
+            <th class="col-gst">GST</th>
+            <th>Incl. GST</th>
+            <th class="col-a">A — Elec</th>
+            <th class="col-a">A — Water</th>
+            <th class="col-a">A — Total</th>
+            <th class="col-b">B — Elec</th>
+            <th class="col-b">B — Water</th>
+            <th class="col-b">B — Total</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+    <div class="section-label" style="margin-top:24px">Summary — Total Across All Months (incl. GST)</div>
+    <div class="summary-grid">
+      <div class="summary-tenant summary-tenant-a">
+        <div class="summary-name summary-name-a">Tenant A</div>
+        <div class="summary-line"><span class="label">Electricity</span><span class="val" id="sum-a-e">—</span></div>
+        <div class="summary-line"><span class="label">Water</span><span class="val" id="sum-a-w">—</span></div>
+        <div class="summary-total summary-total-a">
+          <span>Total</span><span id="sum-a-tot">—</span>
+        </div>
+      </div>
+      <div class="summary-tenant summary-tenant-b">
+        <div class="summary-name summary-name-b">Tenant B</div>
+        <div class="summary-line"><span class="label">Electricity</span><span class="val" id="sum-b-e">—</span></div>
+        <div class="summary-line"><span class="label">Water</span><span class="val" id="sum-b-w">—</span></div>
+        <div class="summary-total summary-total-b">
+          <span>Total</span><span id="sum-b-tot">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="grand-total-card">
+      <span class="grand-label">Grand Total (both tenants)</span>
+      <span class="grand-amount" id="grand-total">—</span>
+    </div>
+
+    <div class="calc-note" id="calc-note"></div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  Utility Bill Apportionment Calculator &nbsp;·&nbsp; Electricity split by sub-meter ratio &nbsp;·&nbsp; Water split 50 / 50
+</footer>
+
+<script>
+const fmt = v => '$' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const pct = v => (v * 100).toFixed(2) + '%';
+
+let monthCount = 0;
+
+const defaults = [
+  { label: 'July 2025',      elec: '153.24', water: '7.77' },
+  { label: 'August 2025',    elec: '167.02', water: '9.70' },
+  { label: 'September 2025', elec: '130.76', water: '9.38' },
+];
+
+function addMonth(d) {
+  monthCount++;
+  const id = monthCount;
+  const data = d || { label: '', elec: '', water: '' };
+  const div = document.createElement('div');
+  div.className = 'month-row';
+  div.id = 'month-' + id;
+  div.innerHTML = `
+    <input type="text"   id="lbl-${id}"   value="${data.label}" placeholder="e.g. July 2025"
+           style="height:40px;border:1.5px solid var(--border);border-radius:8px;padding:0 10px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--paper);outline:none;width:100%">
+    <input type="number" id="elec-${id}"  value="${data.elec}"  placeholder="0.00" min="0" step="0.01"
+           style="height:40px;border:1.5px solid var(--border);border-radius:8px;padding:0 10px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--paper);outline:none;width:100%;text-align:right">
+    <input type="number" id="water-${id}" value="${data.water}" placeholder="0.00" min="0" step="0.01"
+           style="height:40px;border:1.5px solid var(--border);border-radius:8px;padding:0 10px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--paper);outline:none;width:100%;text-align:right">
+    ${id > 1
+      ? `<button class="btn-remove" onclick="removeMonth(${id})" title="Remove">×</button>`
+      : `<span style="width:32px"></span>`}
+  `;
+  document.getElementById('months-container').appendChild(div);
+}
+
+function removeMonth(id) {
+  const el = document.getElementById('month-' + id);
+  if (el) el.remove();
+}
+
+function showErr(msg) {
+  const el = document.getElementById('err');
+  el.textContent = msg; el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function calculate() {
+  document.getElementById('err').style.display = 'none';
+
+  const gstRate = parseFloat(document.getElementById('gst-rate').value) / 100;
+  const aStart  = parseFloat(document.getElementById('a-start').value);
+  const aEnd    = parseFloat(document.getElementById('a-end').value);
+  const bStart  = parseFloat(document.getElementById('b-start').value);
+  const bEnd    = parseFloat(document.getElementById('b-end').value);
+
+  if (isNaN(gstRate) || gstRate < 0) { showErr('Please enter a valid GST rate.'); return; }
+  if ([aStart, aEnd, bStart, bEnd].some(isNaN)) { showErr('Please fill in all sub-meter readings.'); return; }
+  if (aEnd < aStart) { showErr('Tenant A end reading must be ≥ start reading.'); return; }
+  if (bEnd < bStart) { showErr('Tenant B end reading must be ≥ start reading.'); return; }
+
+  const aKwh = aEnd - aStart;
+  const bKwh = bEnd - bStart;
+  const totalKwh = aKwh + bKwh;
+  if (totalKwh === 0) { showErr('Total metered consumption is zero — cannot compute ratio.'); return; }
+
+  const aPct = aKwh / totalKwh;
+  const bPct = bKwh / totalKwh;
+
+  // Gather months
+  const cards = document.getElementById('months-container').querySelectorAll('.month-row');
+  const months = [];
+  for (const card of cards) {
+    const idMatch = card.id.match(/month-(\d+)/);
+    if (!idMatch) continue;
+    const id = idMatch[1];
+    const label = document.getElementById('lbl-' + id)?.value || '';
+    const elec  = parseFloat(document.getElementById('elec-' + id)?.value);
+    const water = parseFloat(document.getElementById('water-' + id)?.value);
+    if (!label && isNaN(elec) && isNaN(water)) continue; // skip blank rows
+    if (isNaN(elec) || isNaN(water)) { showErr('Please fill in all electricity and water bills.'); return; }
+    months.push({ label: label || '(unlabelled)', elec, water });
+  }
+  if (months.length === 0) { showErr('Please add at least one billing month.'); return; }
+
+  // Ratio bar
+  document.getElementById('ratio-a-lbl').textContent = `Tenant A — ${pct(aPct)}`;
+  document.getElementById('ratio-b-lbl').textContent = `Tenant B — ${pct(bPct)}`;
+  document.getElementById('bar-a').style.width = pct(aPct);
+  document.getElementById('bar-a').textContent = pct(aPct);
+  document.getElementById('bar-b').style.width = pct(bPct);
+  document.getElementById('bar-b').textContent = pct(bPct);
+  document.getElementById('kwh-a').textContent = `Tenant A: ${aKwh.toLocaleString()} kWh`;
+  document.getElementById('kwh-b').textContent = `Tenant B: ${bKwh.toLocaleString()} kWh`;
+  document.getElementById('kwh-total').textContent = `Total metered: ${totalKwh.toLocaleString()} kWh`;
+
+  // Table
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  let totEx=0, totGst=0, totInc=0;
+  let sumAe=0, sumAw=0, sumBe=0, sumBw=0;
+
+  months.forEach((m, i) => {
+    const elecInc  = m.elec  * (1 + gstRate);
+    const waterInc = m.water * (1 + gstRate);
+    const totalEx  = m.elec  + m.water;
+    const totalGst = totalEx * gstRate;
+    const totalInc = totalEx + totalGst;
+    const aE = elecInc  * aPct, bE = elecInc  * bPct;
+    const aW = waterInc * 0.5,  bW = waterInc * 0.5;
+    totEx += totalEx; totGst += totalGst; totInc += totalInc;
+    sumAe += aE; sumAw += aW; sumBe += bE; sumBw += bW;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${m.label}</td>
+      <td>${fmt(totalEx)}</td>
+      <td class="td-gst">${fmt(totalGst)}</td>
+      <td>${fmt(totalInc)}</td>
+      <td class="td-a">${fmt(aE)}</td>
+      <td class="td-a">${fmt(aW)}</td>
+      <td class="td-a-total">${fmt(aE+aW)}</td>
+      <td class="td-b">${fmt(bE)}</td>
+      <td class="td-b">${fmt(bW)}</td>
+      <td class="td-b-total">${fmt(bE+bW)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Totals row
+  const ttr = document.createElement('tr');
+  ttr.className = 'total-row';
+  ttr.innerHTML = `
+    <td>Total</td>
+    <td>${fmt(totEx)}</td>
+    <td class="td-gst">${fmt(totGst)}</td>
+    <td>${fmt(totInc)}</td>
+    <td class="td-a">${fmt(sumAe)}</td>
+    <td class="td-a">${fmt(sumAw)}</td>
+    <td class="td-a-total">${fmt(sumAe+sumAw)}</td>
+    <td class="td-b">${fmt(sumBe)}</td>
+    <td class="td-b">${fmt(sumBw)}</td>
+    <td class="td-b-total">${fmt(sumBe+sumBw)}</td>
+  `;
+  tbody.appendChild(ttr);
+
+  // Summary
+  document.getElementById('sum-a-e').textContent = fmt(sumAe);
+  document.getElementById('sum-a-w').textContent = fmt(sumAw);
+  document.getElementById('sum-a-tot').textContent = fmt(sumAe + sumAw);
+  document.getElementById('sum-b-e').textContent = fmt(sumBe);
+  document.getElementById('sum-b-w').textContent = fmt(sumBw);
+  document.getElementById('sum-b-tot').textContent = fmt(sumBe + sumBw);
+  document.getElementById('grand-total').textContent = fmt(sumAe + sumAw + sumBe + sumBw);
+
+  // Note
+  document.getElementById('calc-note').innerHTML =
+    `<strong>Basis of apportionment:</strong> Utility bills are entered exclusive of GST. ` +
+    `GST of ${(gstRate*100).toFixed(1)}% is applied before apportionment. ` +
+    `Electricity (incl. GST) is split by sub-meter consumption ratio — ` +
+    `Tenant A: ${aKwh} kWh (${pct(aPct)}), Tenant B: ${bKwh} kWh (${pct(bPct)}), ` +
+    `total metered: ${totalKwh} kWh. Water (incl. GST) is split 50/50.`;
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'block';
+  setTimeout(() => resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+// Pre-fill defaults
+defaults.forEach(d => addMonth(d));
+document.getElementById('a-start').value = '779';
+document.getElementById('a-end').value   = '1142';
+document.getElementById('b-start').value = '1283';
+document.getElementById('b-end').value   = '2302';
+</script>
+</body>
+</html>
